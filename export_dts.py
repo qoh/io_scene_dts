@@ -419,8 +419,16 @@ def save(operator, context, filepath,
     if reference_frame is not None:
         print("Note: Seeking to reference frame at", reference_frame)
         scene.frame_set(reference_frame)
+    else:
+        print("Reference frame not set!")
 
     node_lookup = save_nodes(scene, shape, select_object, dsq_compat)
+    
+    # save the actual reference keyframe's transforms to avoid state conflict with scene frame
+    # needed for blend animations
+    for node in shape.nodes:
+        node.reference_transform = node.matrix.copy()
+
     if "fail" in node_lookup:
         return fail(operator, node_lookup["fail"])
     scene_lods, scene_objects, bounds_ob = save_meshes(
@@ -683,7 +691,7 @@ def save(operator, context, filepath,
             if not data or not data.action or not len(data.action.fcurves):
                 continue
 
-            base_translation, base_rotation, _ = node.matrix.decompose()
+            base_translation, base_rotation, _ = node.reference_transform.decompose()
             base_scale = Vector((1.0, 1.0, 1.0))
 
             fcurves = data.action.fcurves
